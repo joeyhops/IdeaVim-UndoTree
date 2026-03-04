@@ -1,0 +1,93 @@
+<!-- Plugin Configuration File: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
+<idea-plugin>
+    <!-- Unique identifier of the plugin. It should be FQN, cannot be changed between the plugin versions. -->
+    <id>com.joeyhops.ideavim.undotree</id>
+
+    <!-- Public plugin name should be written in Title Case.
+         Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-name -->
+    <name>IdeaVim Undotree</name>
+
+    <!-- A displayed Vendor name or Organization ID displayed on the Plugins Page. -->
+    <vendor url="https://www.joeyhops.com">JoeyHops</vendor>
+
+    <!-- Description of the plugin displayed on the Plugin Page and IDE Plugin Manager.
+         Guidelines: https://plugins.jetbrains.com/docs/marketplace/best-practices-for-listing.html#plugin-description -->
+    <description><![CDATA[
+        Enter short description for your plugin here.<br>
+        <em>most HTML tags may be used</em>
+    ]]></description>
+
+    <!-- Product and plugin compatibility requirements.
+         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-compatibility.html -->
+
+    <extensions defaultExtensionNs="org.jetbrains.kotlin">
+        <supportsKotlinPluginMode supportsK2="true"/>
+    </extensions>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>IdeaVIM</depends>
+    <depends>org.jetbrains.kotlin</depends>
+    <!-- Extensions defined by the plugin.
+         Read more: https://plugins.jetbrains.com/docs/intellij/plugin-extension-points.html -->
+<!--    <extensions defaultExtensionNs="com.intellij">-->
+
+<!--        &lt;!&ndash; Project-scoped service: owns the UndoTree for every open file &ndash;&gt;-->
+
+<!--        &lt;!&ndash; Tool window: the visual tree panel &ndash;&gt;-->
+<!--        <toolWindow-->
+<!--                id="UndoTree"-->
+<!--                anchor="left"-->
+<!--                factoryClass="com.joeyhops.ideavim.undotree.ui.UndoTreeToolWindowFactory"-->
+<!--                canCloseContents="false"/>-->
+
+<!--        &lt;!&ndash; Startup activity: register our IdeaVim extension &ndash;&gt;-->
+<!--        <postStartupActivity-->
+<!--                implementation="com.joeyhops.ideavim.undotree.ideavim.UndoTreeStartupActivity"/>-->
+
+<!--    </extensions>-->
+    <extensions defaultExtensionNs="com.intellij">
+
+        <!-- Project-scoped service: owns the UndoTree for every open file -->
+
+        <!-- Tool window: the visual tree panel -->
+        <toolWindow
+                id="UndoTree"
+                anchor="left"
+                factoryClass="com.joeyhops.ideavim.undotree.ui.UndoTreeToolWindowFactory"
+                canCloseContents="false"/>
+
+        <!-- Startup activity: attach trackers to already-open files on load -->
+        <backgroundPostStartupActivity
+                implementation="com.joeyhops.ideavim.undotree.ideavim.UndoTreeStartupActivity"/>
+
+    </extensions>
+    <extensions defaultExtensionNs="IdeaVIM">
+        <!-- Register as a VimExtension so IdeaVim lifecycle manages us -->
+        <vimExtension
+                implementation="com.joeyhops.ideavim.undotree.ideavim.UndoTreeVimExtension"/>
+    </extensions>
+    <actions>
+        <action id="UndoTree.Toggle"
+                class="com.joeyhops.ideavim.undotree.actions.ToggleUndoTreeAction"
+                text="Toggle UndoTree Panel"
+                description="Show or hide the UndoTree panel">
+            <keyboard-shortcut keymap="$default" first-keystroke="ctrl shift U"/>
+        </action>
+
+        <action id="UndoTree.NavigateUp"
+                class="com.joeyhops.ideavim.undotree.actions.NavigateNodeAction$Up"
+                text="UndoTree: Select Older Node"/>
+
+        <action id="UndoTree.NavigateDown"
+                class="com.joeyhops.ideavim.undotree.actions.NavigateNodeAction$Down"
+                text="UndoTree: Select Newer Node"/>
+
+        <action id="UndoTree.RestoreNode"
+                class="com.joeyhops.ideavim.undotree.actions.RestoreNodeAction"
+                text="UndoTree: Restore Selected State"/>
+
+        <group id="UndoTree.Menu" text="UndoTree" popup="true">
+            <reference ref="UndoTree.Toggle"/>
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </group>
+    </actions>
+</idea-plugin>
