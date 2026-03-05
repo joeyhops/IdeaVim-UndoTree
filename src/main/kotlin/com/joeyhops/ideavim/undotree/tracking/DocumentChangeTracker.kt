@@ -9,7 +9,6 @@ import com.intellij.openapi.editor.event.DocumentEvent
 import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.VirtualFile
 import com.joeyhops.ideavim.undotree.UndoTreeService
 import com.joeyhops.ideavim.undotree.model.UndoEntry
 
@@ -20,7 +19,7 @@ class DocumentChangeTracker(
 ): DocumentListener, CommandListener {
     private val log = logger<DocumentChangeTracker>()
 
-    private val pendingEvents = mutableListOf<DocumentEvent>()
+    private val pendingEntries = mutableListOf<UndoEntry>()
 
     @Volatile var suppressRecording: Boolean = false
 
@@ -28,24 +27,24 @@ class DocumentChangeTracker(
 
     override fun documentChanged(event: DocumentEvent) {
         if (suppressRecording) return
-        pendingEvents += event
+        pendingEntries += event.toUndoEntry()
     }
 
     override fun commandStarted(event: CommandEvent) {
-        pendingEvents.clear()
+        pendingEntries.clear()
     }
 
     override fun commandFinished(event: CommandEvent) {
-        if (pendingEvents.isEmpty()) return
-        if (suppressRecording) { pendingEvents.clear(); return }
+        if (pendingEntries.isEmpty()) return
+        if (suppressRecording) { pendingEntries.clear(); return }
 
         val file = FileDocumentManager.getInstance().getFile(document) ?: run {
-            pendingEvents.clear()
+            pendingEntries.clear()
             return
         }
 
-        val entries = pendingEvents.map { it.toUndoEntry() }
-        pendingEvents.clear()
+        val entries = pendingEntries.toList()
+        pendingEntries.clear()
 
         ApplicationManager.getApplication().invokeLater {
             service.recordChange(file, entries)
@@ -53,7 +52,7 @@ class DocumentChangeTracker(
     }
 
     fun commandCancelled(event: CommandEvent){
-        pendingEvents.clear()
+        pendingEntries.clear()
     }
 
     fun attach() {
@@ -68,20 +67,21 @@ class DocumentChangeTracker(
     }
 
     private fun DocumentEvent.toUndoEntry(): UndoEntry {
-        val startLine = document.getLineNumber(offset)
-        val endLine = document.getLineNumber(offset + newLength.coerceAtLeast(0))
-
         val oldText = oldFragment.toString()
-        val oldLines = if (oldText.isEmpty()) emptyList() else oldText.split("\n")
+        val newText = newFragment.toString()
+        val startLine = document.getLineNumber(offset)
+        val endLine = document.getLineNumber(
+            (offset + newText.length).coerceAtMost(document.textLength))
+
 
         return UndoEntry(
+            offset = offset,
+            oldText = oldText,
+            newText = newText,
             top = startLine,
             bot = endLine + 1,
             lcount = document.lineCount,
-            lines = oldLines,
+            lines = if (oldText.isEmpty()) emptyList() else oldText.lines(),
         )
     }
-
-    private val DocumentEvent.newLength: Int
-        get() = newFragment.length
 }

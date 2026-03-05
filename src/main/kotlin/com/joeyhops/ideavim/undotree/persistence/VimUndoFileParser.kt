@@ -3,7 +3,6 @@ package com.joeyhops.ideavim.undotree.persistence
 import com.joeyhops.ideavim.undotree.model.UndoEntry
 import com.joeyhops.ideavim.undotree.model.UndoNode
 import com.joeyhops.ideavim.undotree.model.UndoTree
-import java.io.DataInput
 import java.io.DataInputStream
 import java.io.EOFException
 import java.io.File
@@ -136,7 +135,16 @@ class VimUndoFileParser {
         if (endMagic != ENTRY_END_MAGIC)
             throw VimUndoFormatException("Expected ENTRY_END_MAGIC (0x${ENTRY_END_MAGIC.toString(16)}), got 0x${endMagic.toString(16)}")
 
-        return UndoEntry(top = top, bot = bot, lcount = lcount, lines = lines)
+        val oldText = lines.joinToString("\n")
+        return UndoEntry(
+            offset = 0,
+            oldText = oldText,
+            newText = "",
+            top = top,
+            bot = bot,
+            lcount = lcount,
+            lines = lines
+        )
     }
 
     private fun DataInputStream.readVimString(charset: Charset = Charsets.UTF_8): String {

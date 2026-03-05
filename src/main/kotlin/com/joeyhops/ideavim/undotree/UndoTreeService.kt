@@ -2,6 +2,7 @@ package com.joeyhops.ideavim.undotree
 
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ReadAction
+import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.editor.Document
@@ -17,13 +18,12 @@ import com.joeyhops.ideavim.undotree.model.UndoTree
 import com.joeyhops.ideavim.undotree.persistence.VimUndoFileParser
 import com.joeyhops.ideavim.undotree.persistence.VimUndoFileWriter
 import com.joeyhops.ideavim.undotree.tracking.DocumentChangeTracker
-import com.joeyhops.ideavim.undotree.ui.UndoTreeToolWindowFactory
 import com.joeyhops.ideavim.undotree.ui.refreshUndoTreePanel
 import java.io.File
 
 @Service(Service.Level.PROJECT)
 class UndoTreeService(private val project: Project) {
-    private val log = logger<UndoTreeService>();
+    private val log = logger<UndoTreeService>()
 
     private val trees = mutableMapOf<String, UndoTree>()
 
@@ -139,22 +139,18 @@ class UndoTreeService(private val project: Project) {
     }
 
     private fun applyEntry(document: Document, entry: UndoEntry, replay: Boolean) {
-        val startLine = entry.top.coerceIn(0, document.lineCount - 1)
-
         if (replay) {
-            val lineStart = document.getLineStartOffset(startLine)
-            val lineEnd = if (startLine + entry.size < document.lineCount)
-                    document.getLineStartOffset(startLine + entry.size)
-                else document.textLength
-            val replacement = entry.lines.joinToString("\n")
-            document.replaceString(lineStart, lineEnd, replacement)
+            val start = entry.offset.coerceIn(0, document.textLength)
+            val end = (entry.offset + entry.oldText.length).coerceIn(start, document.textLength)
+            WriteCommandAction.runWriteCommandAction(project, "UndoTree Redo", null, {
+                document.replaceString(start, end, entry.newText)
+            })
         } else {
-            val lineStart = document.getLineStartOffset(startLine)
-            val lineEnd = if (startLine + entry.lcount - entry.top < document.lineCount)
-                    document.getLineStartOffset(startLine + (entry.lcount - entry.top))
-                else document.textLength
-            val replacement = entry.lines.joinToString("\n")
-            document.replaceString(lineStart, lineEnd, replacement)
+            val start = entry.offset.coerceIn(0, document.textLength)
+            val end = (entry.offset + entry.newText.length).coerceIn(start, document.textLength)
+            WriteCommandAction.runWriteCommandAction(project, "UndoTree Undo", null, {
+                document.replaceString(start, end, entry.oldText)
+            })
         }
     }
 
